@@ -10,8 +10,8 @@ category can be toggled independently in the BepInEx config file.
 ## Requirements
 
 - V Rising 1.1 (current Steam build)
-- [BepInEx Unity IL2CPP](https://github.com/BepInEx/BepInEx) **v6.0.0-be.691**
-  or newer (the same build the rest of the V Rising mod scene uses)
+- [BepInExPack for V Rising](https://thunderstore.io/c/v-rising/p/BepInEx/BepInExPack_V_Rising/)
+  (`BepInEx-BepInExPack_V_Rising-1.733.2` or newer)
 
 This is a **client-side** mod. You only install it on your own machine; the
 server does not need it. PvP servers that don't allow client mods may still
@@ -20,11 +20,28 @@ installing anything.
 
 ## Installation
 
-1. Install BepInEx for V Rising (the standard
-   [VRising Modding Wiki](https://github.com/decaprime/VRising-Modding) walks
-   through this).
-2. Drop `HideEnemyNames.dll` (from this repo's
-   [Releases](../../releases) or from your local `bin/Release/` build) into:
+### Option A — Thunderstore / r2modman / Gale (recommended)
+
+1. Install [r2modman](https://thunderstore.io/package/ebkr/r2modman/) (or
+   [Gale](https://thunderstore.io/c/v-rising/p/Kesomannen/Gale/)) and pick
+   the **V Rising** community profile.
+2. Download the latest `HideEnemyNames-x.y.z.zip` from the repo's
+   [Releases](../../releases) (or grab the `HideEnemyNames-thunderstore`
+   artifact from a CI build).
+3. In r2modman: **Settings → Import local mod** and select the zip. r2modman
+   will install BepInEx (the dependency listed in `manifest.json`) and the mod
+   itself.
+4. Launch V Rising through r2modman.
+
+The mod is also self-contained for future Thunderstore upload: the same zip is
+exactly what `thunderstore.io` expects on the Upload page.
+
+### Option B — Manual
+
+1. Install [BepInEx for V Rising](https://thunderstore.io/c/v-rising/p/BepInEx/BepInExPack_V_Rising/)
+   following its README.
+2. Drop `HideEnemyNames.dll` (from the Releases page or your local
+   `bin/Release/` build) into:
 
    ```
    <V Rising install dir>/BepInEx/plugins/
@@ -58,10 +75,10 @@ All toggles live under the `[Names]` section of
 ## How it works
 
 The mod adds a Harmony prefix on
-[`ProjectM.UI.CharacterHUD_NameComponent.RefreshData`](https://github.com/decaprime/vrising-nuget).
-Each frame, before the engine updates the name text, the patch inspects the
-`TeamType` of the entity (`LocalPlayer` / `LocalTeam` / `Enemy` / `Neutral`)
-and, when the configured toggle says so, blanks the name fields:
+`ProjectM.UI.CharacterHUD_NameComponent.RefreshData`. Each frame, before the
+engine updates the name text, the patch inspects the `TeamType` of the entity
+(`LocalPlayer` / `LocalTeam` / `Enemy` / `Neutral`) and, when the configured
+toggle says so, blanks the name fields:
 
 ```csharp
 data.Name = new FixedString64Bytes("");
@@ -77,13 +94,26 @@ independently of `ShowEnemyPlayerNames`.
 ## Building from source
 
 ```bash
-git clone https://github.com/educationalxnslatin-prog/vrising-hide-enemy-names.git
-cd vrising-hide-enemy-names
+git clone https://github.com/educationalxnslatin-prog/MoreNameplates-.git
+cd MoreNameplates-
 dotnet restore
 dotnet build -c Release
 ```
 
 The compiled DLL ends up in `bin/Release/HideEnemyNames.dll`.
+
+To assemble the Thunderstore zip locally:
+
+```bash
+mkdir -p artifacts/package
+cp manifest.json icon.png README.md CHANGELOG.md artifacts/package/
+cp bin/Release/HideEnemyNames.dll artifacts/package/
+(cd artifacts/package && zip -r ../HideEnemyNames-$(python3 -c "import json;print(json.load(open('../../manifest.json'))['version_number'])").zip .)
+```
+
+CI does this on every push and uploads it as a workflow artifact named
+`HideEnemyNames-thunderstore`. Pushing a tag matching `v*` also attaches the
+zip to a matching GitHub Release.
 
 The project pulls the V Rising interop assemblies from the
 `VRising.Unhollowed.Client` NuGet feed
