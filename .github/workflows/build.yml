@@ -2,13 +2,16 @@ name: build
 
 on:
   push:
-    branches: [main]
+    branches: [main, init]
+    tags: ["v*"]
   pull_request:
-    branches: [main]
+    branches: [main, init]
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -25,9 +28,40 @@ jobs:
       - name: Build
         run: dotnet build -c Release --no-restore -warnaserror
 
-      - name: Upload mod DLL
+      - name: Read mod version
+        id: version
+        run: |
+          version="$(python3 -c "import json; print(json.load(open('manifest.json'))['version_number'])")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Assemble Thunderstore package
+        run: |
+          mkdir -p artifacts/package
+          cp manifest.json artifacts/package/
+          cp icon.png artifacts/package/
+          cp README.md artifacts/package/
+          cp CHANGELOG.md artifacts/package/
+          cp bin/Release/HideEnemyNames.dll artifacts/package/
+          (cd artifacts/package && zip -r "../HideEnemyNames-${{ steps.version.outputs.version }}.zip" .)
+          ls -la artifacts/
+
+      - name: Upload Thunderstore zip
         uses: actions/upload-artifact@v4
         with:
-          name: HideEnemyNames
+          name: HideEnemyNames-thunderstore
+          path: artifacts/HideEnemyNames-*.zip
+          if-no-files-found: error
+
+      - name: Upload raw DLL
+        uses: actions/upload-artifact@v4
+        with:
+          name: HideEnemyNames-dll
           path: bin/Release/HideEnemyNames.dll
           if-no-files-found: error
+
+      - name: Attach zip to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/HideEnemyNames-*.zip
+          fail_on_unmatched_files: true

@@ -1,0 +1,9 @@
+{
+    "name": "HideEnemyNames",
+    "version_number": "1.0.0",
+    "website_url": "https://github.com/educationalxnslatin-prog/MoreNameplates-",
+    "description": "Hides enemy player nameplates while keeping their HP bars visible. Per-team toggles for own / clanmate / mob / NPC names.",
+    "dependencies": [
+        "BepInEx-BepInExPack_V_Rising-1.733.2"
+    ]
+}
